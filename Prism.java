@@ -1,0 +1,60 @@
+package com.abdel.prism;
+
+import com.abdel.prism.config.Config;
+import com.abdel.prism.feature.Binds;
+import com.abdel.prism.feature.HitSounds;
+import com.abdel.prism.feature.Zoom;
+import com.abdel.prism.render.Extras;
+import com.abdel.prism.render.Quality;
+import com.abdel.prism.feature.Booster;
+import com.abdel.prism.feature.TargetTracker;
+import com.abdel.prism.gui.MenuScreen;
+import com.abdel.prism.hud.Hud;
+import com.abdel.prism.render.WorldFx;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.ActionResult;
+import org.lwjgl.glfw.GLFW;
+
+public class Prism implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        Config.load();
+        KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Prism menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "Prism Visuals"));
+
+        Zoom.key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Prism zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "Prism Visuals"));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (menu.wasPressed()) {
+                if (client.currentScreen == null) client.setScreen(new MenuScreen());
+            }
+            Booster.tick(client);
+            TargetTracker.tick(client);
+            WorldFx.tick(client);
+            Extras.tick(client);
+            Binds.tick(client);
+            Quality.tick(client);
+        });
+
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world.isClient && entity instanceof LivingEntity living) {
+                TargetTracker.attacked(living);
+                WorldFx.hitBurst(living);
+                HitSounds.play();
+            }
+            return ActionResult.PASS;
+        });
+
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(WorldFx::render);
+        HudRenderCallback.EVENT.register(Hud::render);
+    }
+}
