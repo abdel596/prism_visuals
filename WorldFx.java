@@ -158,14 +158,17 @@ public final class WorldFx {
 
         if (!firstPerson && !player.isInvisible()) {
             Vec3d feet = player.getLerpedPos(delta);
-            if (Config.HAT.enabled) hat(mesh, feet.add(0, player.getHeight() + 0.12, 0));
+            if (Config.HAT.enabled) hat(mesh, feet.add(0, player.getHeight() * ModelFx.heightScale() + 0.12, 0));
             if (Config.HALO.enabled) {
-                Vec3d c = feet.add(0, player.getHeight() + 0.35 + Math.sin(clock * 2) * 0.03, 0);
+                Vec3d c = feet.add(0, player.getHeight() * ModelFx.heightScale() + 0.35 + Math.sin(clock * 2) * 0.03, 0);
                 mesh.ring(c, 0.36, 0.1, 40, 0.9f);
                 mesh.ring(c, 0.46, 0.1, 40, 0.3f);
             }
         }
         Extras.render(mesh, client, delta, clock, firstPerson);
+        Cosmetics.render(mesh, client, delta, clock, firstPerson);
+        Hitboxes.render(mesh, client, delta);
+        Overlays.render(mesh, client, delta);
         mesh.draw();
     }
 

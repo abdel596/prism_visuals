@@ -75,6 +75,11 @@ public final class Hud {
         ELEMENTS.add(new Element(Config.INVENTORY, 170, 62, 0.64f, 0.62f, Hud::inventory));
         ELEMENTS.add(new Element(Config.GRAPH, 128, 40, 0.72f, 0.74f, Hud::graph));
         ELEMENTS.add(new Element(Config.COMBO, 70, 16, 0.44f, 0.40f, Hud::combo));
+        ELEMENTS.add(new Element(Config.BIGCLOCK, 110, 36, 0.44f, 0.10f, Hud::bigClock));
+        ELEMENTS.add(new Element(Config.CUSTOMTEXT, 100, 16, 0.44f, 0.20f, Hud::customText));
+        ELEMENTS.add(new Element(Config.HITCOUNT, 80, 16, 0.80f, 0.35f, Hud::hitCount));
+        ELEMENTS.add(new Element(Config.COOLDOWNS, 120, 20, 0.54f, 0.72f, Hud::cooldowns));
+        ELEMENTS.add(new Element(Config.WORLDINFO, 110, 28, 0.80f, 0.45f, Hud::worldInfo));
     }
 
     public static void render(DrawContext g, RenderTickCounter counter) {
@@ -84,6 +89,14 @@ public final class Hud {
 
         sample(mc);
         if (Config.TINT.enabled) tint(g, w, h);
+        FunHud.render(g, w, h);
+        if (Config.LOWHP.enabled && mc.player.getHealth() <= Config.LOWHP.get(0) && mc.player.isAlive()) {
+            float pulse = 0.35f + 0.2f * (float) Math.sin(System.currentTimeMillis() % 100_000L / 160.0);
+            int red = Colors.alpha(0xFF0020, pulse);
+            g.fillGradient(0, 0, w, h / 4, red, 0x00FF0020);
+            g.fillGradient(0, h - h / 4, w, h, 0x00FF0020, red);
+        }
+        if (Config.CROSS.enabled && mc.options.getPerspective().isFirstPerson()) customCross(g, w / 2, h / 2);
         for (Element e : ELEMENTS) if (e.module().enabled) e.draw(g, false);
         if (Config.LIST.enabled) moduleList(g, mc.textRenderer, w);
         if (Config.CROSSHAIR.enabled && mc.options.getPerspective().isFirstPerson()) crosshair(g, w / 2, h / 2);
@@ -134,8 +147,9 @@ public final class Hud {
     private static void clock(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
         ClientPlayerEntity p = mc.player;
         line(g, mc, LocalTime.now().format(TIME), x, y);
-        line(g, mc, String.format("XYZ %d %d %d %s", p.getBlockX(), p.getBlockY(), p.getBlockZ(),
-                p.getHorizontalFacing().asString()), x, y + 15);
+        String position = Config.STREAMER.enabled ? "XYZ скрыто" : String.format("XYZ %d %d %d %s",
+                p.getBlockX(), p.getBlockY(), p.getBlockZ(), p.getHorizontalFacing().asString());
+        line(g, mc, position, x, y + 15);
     }
 
     private static void speed(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
@@ -274,6 +288,69 @@ public final class Hud {
         int combo = TargetTracker.combo();
         if (combo < 2 && !preview) return;
         line(g, mc, "КОМБО x" + Math.max(combo, preview ? 5 : 0), x, y);
+    }
+
+    private static void bigClock(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
+        String text = LocalTime.now().format(TIME);
+        float scale = Config.BIGCLOCK.get(0);
+        g.getMatrices().push();
+        g.getMatrices().translate(x, y, 0);
+        g.getMatrices().scale(scale, scale, 1);
+        g.drawText(mc.textRenderer, text, 0, 0, Colors.alpha(Colors.theme(0), 1f), true);
+        g.getMatrices().pop();
+    }
+
+    private static void customText(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
+        if (!Config.customText.isEmpty()) line(g, mc, Config.customText, x, y);
+    }
+
+    private static void worldInfo(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
+        if (mc.world == null) return;
+        line(g, mc, "День " + mc.world.getTime() / 24000L, x, y);
+        line(g, mc, "Свет " + mc.world.getLightLevel(mc.player.getBlockPos()), x, y + 15);
+    }
+
+    private static void hitCount(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
+        line(g, mc, "Удары: " + TargetTracker.hits(), x, y);
+    }
+
+    private static void cooldowns(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
+        List<Item> seen = new ArrayList<>();
+        for (int i = 0; i < mc.player.getInventory().size() && seen.size() < 5; i++) {
+            ItemStack stack = mc.player.getInventory().getStack(i);
+            if (stack.isEmpty() || seen.contains(stack.getItem())) continue;
+            float left = mc.player.getItemCooldownManager().getCooldownProgress(stack, 0);
+            if (left <= 0) continue;
+            int sx = x + seen.size() * 24;
+            seen.add(stack.getItem());
+            Draw.rect(g, sx, y, 22, 20, 4, 0xB00E0E16);
+            g.drawItem(stack, sx + 3, y + 1);
+            Draw.rect(g, sx + 2, y + 17, 18 * left, 2, 1, Colors.alpha(Colors.theme(0), 1f));
+        }
+        if (preview && seen.isEmpty()) line(g, mc, "Перезарядки", x, y);
+    }
+
+    private static void customCross(DrawContext g, int cx, int cy) {
+        int size = Config.CROSS.idx(1), gap = Config.CROSS.idx(2);
+        int color = Colors.alpha(Colors.theme(0), 1f);
+        switch (Config.CROSS.idx(0)) {
+            case 0 -> {
+                g.fill(cx - gap - size, cy, cx - gap, cy + 1, color);
+                g.fill(cx + gap + 1, cy, cx + gap + size + 1, cy + 1, color);
+                g.fill(cx, cy - gap - size, cx + 1, cy - gap, color);
+                g.fill(cx, cy + gap + 1, cx + 1, cy + gap + size + 1, color);
+            }
+            case 1 -> Draw.rect(g, cx - size / 3f, cy - size / 3f, size * 2 / 3f + 1, size * 2 / 3f + 1, size, color);
+            case 2 -> {
+                for (int i = gap; i < gap + size; i++) {
+                    g.fill(cx + i, cy + i, cx + i + 1, cy + i + 1, color);
+                    g.fill(cx - i, cy + i, cx - i + 1, cy + i + 1, color);
+                    g.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, color);
+                    g.fill(cx - i, cy - i, cx - i + 1, cy - i + 1, color);
+                }
+            }
+            default -> g.drawBorder(cx - size, cy - size, size * 2 + 1, size * 2 + 1, color);
+        }
     }
 
     private static void moduleList(DrawContext g, TextRenderer font, int w) {

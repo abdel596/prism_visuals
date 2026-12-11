@@ -18,7 +18,7 @@ public final class Config {
     public static final List<Module> MODULES = new ArrayList<>();
 
     public enum Category {
-        TARGET("Таргет"), SKY("Небо"), WORLD("Мир"), PLAYER("Игрок"), VIEW("Камера"), HUD("HUD"), BOOST("Буст");
+        TARGET("Таргет"), SKY("Небо"), WORLD("Мир"), PLAYER("Игрок"), VIEW("Камера"), HUD("HUD"), COSMETIC("Косметика"), UTIL("Утилиты"), FUN("Fun"), BOOST("Буст");
         public final String title;
         Category(String title) { this.title = title; }
     }
@@ -77,8 +77,10 @@ public final class Config {
     private static Module add(String id, String name, Category c, boolean on) { return new Module(id, name, c, on); }
 
     public static final Module THEME = add("theme", "Тема цветов", Category.HUD, true)
-            .mode("Палитра", 0, "Аврора", "Закат", "Сакура", "Токсик", "Лёд", "Радуга", "Океан", "Кровь", "Золото", "Галактика")
-            .slider("Скорость", 1f, 0f, 3f, 0.1f);
+            .mode("Палитра", 0, "Аврора", "Закат", "Сакура", "Токсик", "Лёд", "Радуга", "Океан", "Кровь", "Золото", "Галактика", "Своя")
+            .slider("Скорость", 1f, 0f, 3f, 0.1f)
+            .slider("Свой тон 1", 0.55f, 0f, 1f, 0.01f)
+            .slider("Свой тон 2", 0.85f, 0f, 1f, 0.01f);
 
     public static final Module ESP = add("esp", "Target ESP", Category.TARGET, true)
             .mode("Фигура", 0, "Кристаллы", "Кубы", "Призраки", "Кольцо", "Маркер", "Атом", "Спираль", "Звёзды", "Корона", "Пирамиды", "Сфера", "Молнии", "Цепи", "Бабочки", "Бокс", "Мечи")
@@ -134,7 +136,7 @@ public final class Config {
             .slider("Дальность мелких объектов", 24, 8, 96, 4);
 
     public static final Module KILL = add("kill", "Эффект килла", Category.TARGET, true)
-            .mode("Тип", 0, "Луч", "Взрыв", "Душа", "Молния");
+            .mode("Тип", 0, "Луч", "Взрыв", "Душа", "Молния", "Фейерверк", "Чёрная дыра", "Сердца");
     public static final Module HITSOUND = add("hitsound", "Хит-саунд", Category.TARGET, false)
             .mode("Звук", 0, "Орб", "Аметист", "Дзынь")
             .slider("Громкость", 0.6f, 0.1f, 1f, 0.05f)
@@ -194,6 +196,105 @@ public final class Config {
     public static final Module ADAPTIVE = add("adaptive", "Авто-качество эффектов", Category.BOOST, true)
             .slider("Порог FPS", 50, 20, 144, 2);
 
+    public static final Module HITBOX = add("hitbox", "Кастом хитбоксы", Category.TARGET, false)
+            .mode("Кому", 0, "Только цель", "Все рядом")
+            .slider("Толщина", 1f, 0.3f, 4f, 0.1f)
+            .slider("Заливка", 0.1f, 0f, 0.5f, 0.05f)
+            .slider("Дальность", 24, 6, 48, 2);
+
+    public static final Module SKYTYPE = add("skytype", "Вид неба", Category.SKY, false)
+            .mode("Вид", 0, "Закат", "Полярная ночь", "Киберпанк", "Алый космос", "Розовый", "Океан", "Тема")
+            .slider("Плотность", 0.9f, 0.1f, 1f, 0.05f);
+    public static final Module FOG = add("fog", "Туман", Category.SKY, false)
+            .mode("Цвет", 0, "Тема", "Белый", "Чёрный", "Розовый", "Синий", "Кровавый")
+            .slider("Начало", 8, 0, 128, 2)
+            .slider("Конец", 80, 8, 384, 8)
+            .slider("Плотность", 1f, 0.1f, 1f, 0.05f);
+
+    public static final Module SWING = add("swing", "Анимация удара", Category.VIEW, false)
+            .mode("Стиль", 0, "Рубящий", "Тычок", "Вращение", "Старый стиль", "Сверху вниз", "Пульс", "Спокойный")
+            .slider("Сила", 1f, 0.2f, 2f, 0.1f);
+    public static final Module OPENANIM = add("openanim", "Анимация инвентаря", Category.VIEW, true)
+            .mode("Стиль", 0, "Увеличение", "Снизу", "Сверху", "Сбоку")
+            .slider("Длительность, мс", 220, 80, 600, 20);
+
+    public static final Module MENU = add("menu", "Меню мода", Category.HUD, true)
+            .mode("Открытие", 0, "Снизу", "Сверху", "Слева", "Справа");
+    public static final Module TITLE = add("title", "Своё главное меню", Category.HUD, true);
+    public static final Module BIGCLOCK = add("bigclock", "Большие часы", Category.HUD, false)
+            .slider("Размер", 2f, 1f, 4f, 0.25f);
+    public static final Module CUSTOMTEXT = add("customtext", "Свой текст", Category.HUD, false);
+    public static final Module WORLDINFO = add("worldinfo", "День и свет", Category.HUD, false);
+
+    public static final Module MODEL = add("model", "Модель игрока", Category.COSMETIC, false)
+            .mode("Модель", 0, "Мини", "Гигант", "Широкий", "Тонкий", "Плоский", "Вверх ногами", "Юла", "Желе")
+            .slider("Сила", 1f, 0.3f, 2f, 0.05f);
+    public static final Module HORNS = add("horns", "Рога", Category.COSMETIC, false)
+            .slider("Размер", 1f, 0.5f, 2f, 0.1f);
+    public static final Module EARS = add("ears", "Ушки", Category.COSMETIC, false);
+    public static final Module GLASSES = add("glasses", "Очки", Category.COSMETIC, false);
+    public static final Module CAPE = add("cape", "Плащ", Category.COSMETIC, false)
+            .slider("Длина", 1f, 0.5f, 1.5f, 0.05f);
+    public static final Module TAIL = add("tail", "Хвост", Category.COSMETIC, false);
+    public static final Module PET = add("pet", "Питомец", Category.COSMETIC, false)
+            .mode("Вид", 0, "Кристалл", "Куб", "Звезда", "Призрак");
+    public static final Module WEAPONTRAIL = add("weapontrail", "След оружия", Category.COSMETIC, false)
+            .slider("Размер", 1f, 0.5f, 2f, 0.1f);
+    public static final Module WEAPONSIZE = add("weaponsize", "Размер и свечение оружия", Category.COSMETIC, false)
+            .slider("Размер", 1.3f, 0.5f, 2.5f, 0.05f)
+            .slider("Искры", 1, 0, 1, 1);
+
+    public static final Module DVD = add("dvd", "Прыгающий логотип", Category.FUN, false)
+            .slider("Скорость", 1f, 0.3f, 4f, 0.1f);
+    public static final Module CONFETTI = add("confetti", "Конфетти на экране", Category.FUN, false)
+            .mode("Когда", 0, "На килл", "Всегда");
+    public static final Module SCREENSNOW = add("screensnow", "Снег на экране", Category.FUN, false);
+    public static final Module SCREENMATRIX = add("screenmatrix", "Матрица на экране", Category.FUN, false);
+    public static final Module DISCO = add("disco", "Дискотека (мигает)", Category.FUN, false)
+            .slider("Яркость", 0.08f, 0.02f, 0.2f, 0.01f);
+    public static final Module CAMERA = add("camera", "Крен камеры", Category.FUN, false)
+            .mode("Режим", 0, "Наклон", "Качка", "Вверх ногами")
+            .slider("Угол", 12, 2, 45, 1);
+    public static final Module DRUNK = add("drunk", "Пьяный FOV", Category.FUN, false)
+            .slider("Сила", 0.1f, 0.02f, 0.3f, 0.01f);
+    public static final Module MOBS = add("mobs", "Смешные мобы", Category.FUN, false)
+            .mode("Режим", 0, "Вверх ногами", "Юла", "Желе", "Блинчики");
+    public static final Module KILLTEXT = add("killtext", "Надпись при килле", Category.FUN, false);
+
+    public static final Module HITCOLOR = add("hitcolor", "Цвет при попадании", Category.TARGET, false)
+            .mode("Цвет", 0, "Тема", "Красный", "Белый", "Жёлтый")
+            .slider("Яркость", 0.4f, 0.1f, 1f, 0.05f);
+    public static final Module HITBUBBLE = add("hitbubble", "Пузырь удара", Category.TARGET, false)
+            .slider("Размер", 1f, 0.4f, 2.5f, 0.1f);
+    public static final Module HITCOUNT = add("hitcount", "Счётчик ударов", Category.HUD, false);
+    public static final Module COOLDOWNS = add("cooldowns", "Перезарядки", Category.HUD, true);
+    public static final Module LOWHP = add("lowhp", "Мало здоровья", Category.HUD, true)
+            .slider("Порог HP", 7, 2, 16, 1);
+    public static final Module CROSS = add("cross", "Кастом прицел", Category.VIEW, false)
+            .mode("Форма", 0, "Крест", "Точка", "Икс", "Квадрат")
+            .slider("Размер", 5, 2, 14, 1)
+            .slider("Зазор", 2, 0, 8, 1);
+    public static final Module ASPECT = add("aspect", "Соотношение сторон", Category.VIEW, false)
+            .slider("Растяжение", 1.2f, 0.6f, 1.8f, 0.05f);
+    public static final Module FULLBRIGHT = add("fullbright", "Fullbright", Category.VIEW, false);
+    public static final Module NAMETAG = add("nametag", "Свой ник над головой", Category.COSMETIC, false);
+    public static final Module PHRASE = add("phrase", "Фраза и эмоции", Category.COSMETIC, false)
+            .mode("Фраза", 0, "Свой текст", "gg", "^_^", ">:)", "<3", "zzz", "o7");
+    public static final Module GRAFFITI = add("graffiti", "Граффити (клавиша G)", Category.COSMETIC, true)
+            .mode("Рисунок", 0, "Звезда", "Сердце", "Круг")
+            .slider("Размер", 0.4f, 0.2f, 1.5f, 0.05f);
+    public static final Module SPRINT = add("sprint", "Авто-спринт", Category.UTIL, false);
+    public static final Module RESPAWN = add("respawn", "Авто-возрождение", Category.UTIL, false);
+    public static final Module LOCKSLOT = add("lockslot", "Замок слота (не выкинуть)", Category.UTIL, false)
+            .slider("Слот", 1, 1, 9, 1);
+    public static final Module TOTEMS = add("totemtracker", "Трекер тотемов", Category.UTIL, true);
+    public static final Module PICKUP = add("pickup", "Лог подбора предметов", Category.UTIL, true);
+    public static final Module TNT = add("tnt", "Таймер TNT", Category.UTIL, true);
+    public static final Module STREAMER = add("streamer", "Режим стримера", Category.UTIL, false);
+
+    /** Текст виджета «Свой текст», редактируется в редакторе HUD. */
+    public static String customText = "abdel596";
+
     /** Позиции HUD-элементов в долях экрана. */
     public static final Map<String, float[]> POSITIONS = new HashMap<>();
 
@@ -229,6 +330,7 @@ public final class Config {
                     POSITIONS.put(e.getKey(), new float[]{a.get(0).getAsFloat(), a.get(1).getAsFloat()});
                 }
             }
+            if (root.has("customText")) customText = root.get("customText").getAsString();
             // резервную копию настроек игры берём только из основного файла
             if (file.equals(FILE) && root.has("boostBackup")) boostBackup = root.getAsJsonObject("boostBackup");
             return true;
@@ -255,6 +357,7 @@ public final class Config {
             positions.add(id, a);
         });
         root.add("positions", positions);
+        root.addProperty("customText", customText);
         if (file.equals(FILE) && boostBackup != null) root.add("boostBackup", boostBackup);
         try {
             Files.writeString(file, root.toString());

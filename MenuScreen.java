@@ -35,6 +35,7 @@ public class MenuScreen extends Screen {
     private float dragX, dragWidth;
     private Config.Module binding;
     private float open;
+    private boolean moving;
     private long lastFrame = System.nanoTime();
 
     public MenuScreen() { super(Text.literal("Prism Visuals")); }
@@ -55,21 +56,36 @@ public class MenuScreen extends Screen {
         hits.clear();
 
         int w = Math.min(470, width - 12), h = Math.min(300, height - 12);
-        int x = (width - w) / 2, y = (height - h) / 2 + (int) ((1 - open) * 24);
+        float[] moved = Config.POSITIONS.getOrDefault("menu", new float[]{0, 0});
+        int x = (width - w) / 2 + (int) (moved[0] * width), y = (height - h) / 2 + (int) (moved[1] * height);
+        x = Math.max(0, Math.min(width - w, x));
+        y = Math.max(0, Math.min(height - h, y));
+        int slide = (int) ((1 - open) * 30);
+        switch (Config.MENU.idx(0)) {
+            case 0 -> y += slide;
+            case 1 -> y -= slide;
+            case 2 -> x -= slide;
+            default -> x += slide;
+        }
 
         Draw.shadow(g, x, y, w, h, 10, 18, Colors.alpha(Colors.theme(0), 0.35f));
         Draw.rect(g, x, y, w, h, 10, 0xF20B0B12);
         Draw.rect(g, x + 4, y + 4, SIDE - 4, h - 8, 8, 0xFF12121C);
 
+        // за логотип окно можно перетащить
+        hits.add(new Hit(x + 4, y + 4, SIDE - 4, 22, button -> {
+            if (button == 1) Config.POSITIONS.remove("menu");
+            else moving = true;
+        }));
         sidebar(g, x, y, h, mouseX, mouseY);
         content(g, x + SIDE + 6, y + 6, w - SIDE - 12, h - 12, mouseX, mouseY, dt);
     }
 
     private void sidebar(DrawContext g, int x, int y, int h, int mouseX, int mouseY) {
         g.drawText(textRenderer, "PRISM", x + 14, y + 12, Colors.alpha(Colors.theme(0), 1f), true);
-        g.drawText(textRenderer, "v2", x + 18 + textRenderer.getWidth("PRISM"), y + 12, 0xFF6A6A7A, false);
+        g.drawText(textRenderer, "v4", x + 18 + textRenderer.getWidth("PRISM"), y + 12, 0xFF6A6A7A, false);
 
-        int step = Math.min(20, (h - 96) / Config.Category.values().length);
+        int step = Math.max(11, Math.min(20, (h - 84) / Config.Category.values().length));
         int cy = y + 28;
         for (Config.Category c : Config.Category.values()) {
             Hit hit = new Hit(x + 8, cy, SIDE - 12, step - 2, button -> {
@@ -228,6 +244,11 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (moving) {
+            float[] p = Config.POSITIONS.getOrDefault("menu", new float[]{0, 0});
+            Config.POSITIONS.put("menu", new float[]{p[0] + (float) (dx / width), p[1] + (float) (dy / height)});
+            return true;
+        }
         if (dragging == null) return false;
         drag(mx);
         return true;
@@ -236,6 +257,7 @@ public class MenuScreen extends Screen {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         dragging = null;
+        moving = false;
         return true;
     }
 

@@ -23,6 +23,11 @@ public final class Sky {
             {0xB14CFF, 0xFF4FA3}, {0x19E6A0, 0x1976FF}, {0xFF6A00, 0xFF1E4D}, {0x3A2BFF, 0x00B8FF}
     };
 
+    private static final int[][] SKIES = {
+            {0xFF7A3D, 0x2A1B5C}, {0x0E3A4A, 0x02040F}, {0xFF2E88, 0x10104A},
+            {0x7A0B1E, 0x08000A}, {0xFFB3D1, 0x7A5BC7}, {0x35C9E8, 0x06306B}
+    };
+
     static {
         Random r = new Random(1337);
         for (int i = 0; i < MAX_STARS; i++) {
@@ -45,16 +50,23 @@ public final class Sky {
     public static void render(Matrix4f matrix, Camera camera, double time) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.player.isSubmergedInWater()) return;
-        boolean any = Config.DARKSKY.enabled || Config.NEBULA.enabled || Config.STARFIELD.enabled
+        boolean any = Config.SKYTYPE.enabled || Config.DARKSKY.enabled || Config.NEBULA.enabled || Config.STARFIELD.enabled
                 || Config.AURORA.enabled || Config.METEORS.enabled || Config.GALAXY.enabled || Config.PLANET.enabled;
         if (!any) return;
 
         double radius = Math.max(96, client.options.getViewDistance().getValue() * 16 * 2.0);
         Vec3d cam = camera.getPos();
 
-        if (Config.DARKSKY.enabled) {
+        if (Config.SKYTYPE.enabled || Config.DARKSKY.enabled) {
             Mesh dome = new Mesh(matrix, camera);
-            dome(dome, cam, radius * 1.05, Config.DARKSKY.get(0));
+            if (Config.SKYTYPE.enabled) {
+                int mode = Config.SKYTYPE.idx(0);
+                int horizon = mode < SKIES.length ? SKIES[mode][0] : Colors.theme(0);
+                int zenith = mode < SKIES.length ? SKIES[mode][1] : Colors.mix(Colors.theme(0.5f), 0x000000, 0.7f);
+                dome(dome, cam, radius * 1.05, Config.SKYTYPE.get(1), horizon, zenith);
+            } else {
+                dome(dome, cam, radius * 1.05, Config.DARKSKY.get(0), 0x0B0720, 0x010104);
+            }
             dome.draw(false);
         }
 
@@ -68,13 +80,13 @@ public final class Sky {
         mesh.draw();
     }
 
-    private static void dome(Mesh mesh, Vec3d cam, double r, float alpha) {
+    private static void dome(Mesh mesh, Vec3d cam, double r, float alpha, int horizon, int zenith) {
         int rings = 12, segments = 24;
         for (int i = 0; i < rings; i++) {
             double p1 = -0.5 + (Math.PI / 2 + 0.5) * i / rings;
             double p2 = -0.5 + (Math.PI / 2 + 0.5) * (i + 1) / rings;
-            int c1 = Colors.alpha(Colors.mix(0x0B0720, 0x010104, i / (float) rings), alpha);
-            int c2 = Colors.alpha(Colors.mix(0x0B0720, 0x010104, (i + 1) / (float) rings), alpha);
+            int c1 = Colors.alpha(Colors.mix(horizon, zenith, i / (float) rings), alpha);
+            int c2 = Colors.alpha(Colors.mix(horizon, zenith, (i + 1) / (float) rings), alpha);
             for (int s = 0; s < segments; s++) {
                 double a = TAU * s / segments, b = TAU * (s + 1) / segments;
                 mesh.quad(cam.add(direction(a, p1).multiply(r)), cam.add(direction(b, p1).multiply(r)),

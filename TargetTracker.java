@@ -20,8 +20,11 @@ public final class TargetTracker {
         attackedTicks = 60;
         comboTicks = 60;
         combo++;
+        hits++;
     }
 
+    private static int hits;
+    public static int hits() { return hits; }
     public static int combo() { return combo; }
     public static int kills() { return kills; }
 

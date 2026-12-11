@@ -13,10 +13,16 @@ public final class Colors {
     public static int theme(float offset) {
         float t = (System.currentTimeMillis() % 1_000_000L) / 1000f * Config.THEME.get(1) * 0.25f + offset;
         int p = Config.THEME.idx(0);
+        if (p == 10) {
+            float k = 0.5f - 0.5f * (float) Math.cos(t * Math.PI * 2);
+            return mix(hue(Config.THEME.get(2)), hue(Config.THEME.get(3)), k);
+        }
         if (p == 5) return java.awt.Color.HSBtoRGB(t - (float) Math.floor(t), 0.65f, 1f) & 0xFFFFFF;
         float k = 0.5f - 0.5f * (float) Math.cos(t * Math.PI * 2);
         return mix(PALETTES[p][0], PALETTES[p][1], k);
     }
+
+    private static int hue(float h) { return java.awt.Color.HSBtoRGB(h, 0.8f, 1f) & 0xFFFFFF; }
 
     public static int mix(int a, int b, float k) {
         int r = (int) (((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * k));

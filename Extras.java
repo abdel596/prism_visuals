@@ -35,6 +35,7 @@ public final class Extras {
     private static double fallSpeed, walked;
 
     public static void kill(Vec3d pos) {
+        com.abdel.prism.hud.FunHud.onKill();
         if (Config.KILL.enabled) KILLS.add(new Mark(pos, 30));
     }
 
@@ -145,7 +146,7 @@ public final class Extras {
         double yaw = Math.toRadians(player.prevBodyYaw + (player.bodyYaw - player.prevBodyYaw) * delta);
         Vec3d back = new Vec3d(Math.sin(yaw), 0, -Math.cos(yaw));
         Vec3d right = new Vec3d(Math.cos(yaw), 0, Math.sin(yaw));
-        Vec3d root = feet.add(0, player.isSneaking() ? 1.05 : 1.3, 0).add(back.multiply(0.2));
+        Vec3d root = feet.add(0, (player.isSneaking() ? 1.05 : 1.3) * ModelFx.heightScale(), 0).add(back.multiply(0.2));
         double flap = 0.45 + 0.3 * Math.sin(time * 3 * Config.WINGS.get(1));
         double[][] shape = {{0.45, 0.55}, {0.95, 0.75}, {1.35, 0.55}, {1.2, 0.2}, {1.05, -0.15}, {0.75, -0.25}, {0.5, -0.55}};
         for (int side = -1; side <= 1; side += 2) {
@@ -164,6 +165,12 @@ public final class Extras {
                 prev = p;
             }
         }
+    }
+
+    private static Vec3d heart(Mesh mesh, Vec3d c, double t) {
+        double x = 16 * Math.pow(Math.sin(t), 3);
+        double y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        return mesh.billboard(c, Math.hypot(x, y) * 0.011, Math.atan2(y, x));
     }
 
     private static void killEffect(Mesh mesh, Mark m, float delta, double time) {
@@ -198,6 +205,44 @@ public final class Extras {
                     if (h < 0) continue;
                     Vec3d p = m.pos.add(Math.sin(h * 3 + time) * 0.35, h + 0.5, Math.cos(h * 3 + time) * 0.35);
                     mesh.glow(p, 0.35 * (1 - s), Colors.mix(0xFFFFFF, rgb, (float) s), a * (float) (1 - s));
+                }
+            }
+            case 4 -> {
+                for (int burst = 0; burst < 4; burst++) {
+                    float start = burst * 0.15f;
+                    float t = (k - start) / (1 - start);
+                    if (t <= 0) continue;
+                    Vec3d center = m.pos.add(Math.sin(burst * 2.4) * 1.2, 2.5 + burst * 0.7, Math.cos(burst * 2.4) * 1.2);
+                    int col = Colors.theme(burst * 0.25f);
+                    for (int i = 0; i < 36; i++) {
+                        double y = 1 - 2.0 * (i + 0.5) / 36;
+                        double ring = Math.sqrt(1 - y * y), angle = i * 2.399963;
+                        Vec3d p = center.add(Math.cos(angle) * ring * t * 2, y * t * 2 - t * t, Math.sin(angle) * ring * t * 2);
+                        mesh.glow(p, 0.12, col, 1 - t);
+                    }
+                }
+            }
+            case 5 -> {
+                Vec3d center = m.pos.add(0, 1.2, 0);
+                for (int i = 0; i < 70; i++) {
+                    double d = (1 - (k * 1.5 + i * 0.037) % 1.0) * 2.5;
+                    double angle = i * 2.399963 + (2.5 - d) * 2.5 + time * 3;
+                    Vec3d p = center.add(Math.cos(angle) * d, Math.sin(i) * d * 0.15, Math.sin(angle) * d);
+                    mesh.glow(p, 0.12, Colors.theme(i * 0.02f), a);
+                }
+                mesh.ring(center, 0.7, 0.4, 32, a);
+            }
+            case 6 -> {
+                for (int i = 0; i < 12; i++) {
+                    double angle = i * 2.399963;
+                    Vec3d p = m.pos.add(Math.cos(angle) * 0.7, 0.5 + k * (2 + i % 4 * 0.5), Math.sin(angle) * 0.7);
+                    int col = Colors.alpha(0xFF3D77, a);
+                    Vec3d prev = heart(mesh, p, 0);
+                    for (int s = 1; s <= 14; s++) {
+                        Vec3d next = heart(mesh, p, TAU * s / 14);
+                        mesh.tri(p, prev, next, col, col, col);
+                        prev = next;
+                    }
                 }
             }
             default -> {
