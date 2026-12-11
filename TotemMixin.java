@@ -1,6 +1,7 @@
 package com.abdel.prism.mixin;
 
 import com.abdel.prism.config.Config;
+import com.abdel.prism.feature.Sounds;
 import com.abdel.prism.feature.Utilities;
 import com.abdel.prism.hud.Notify;
 import net.minecraft.client.MinecraftClient;
@@ -8,6 +9,7 @@ import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
+import net.minecraft.sound.SoundEvents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,6 +24,7 @@ public class TotemMixin {
         if (!Config.TOTEMS.enabled || packet.getStatus() != 35 || client.world == null) return;
         Entity entity = packet.getEntity(client.world);
         if (entity instanceof PlayerEntity player) {
+            if (Config.TOTEMSOUND.enabled && player != client.player) Sounds.play(SoundEvents.ITEM_TOTEM_USE, 1.4f, 0.5f);
             String name = Config.STREAMER.enabled ? "Игрок" : player.getName().getString();
             Notify.push(name + ": тотем #" + Utilities.pop(player.getUuid()));
         }

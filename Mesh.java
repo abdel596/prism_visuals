@@ -158,7 +158,12 @@ public final class Mesh {
 
     public void draw() { draw(true); }
 
-    public void draw(boolean additive) {
+    public void draw(boolean additive) { draw(additive, false); }
+
+    /** Непрозрачная геометрия с записью глубины. */
+    public void drawSolid() { draw(false, true); }
+
+    private void draw(boolean additive, boolean depthWrite) {
         BuiltBuffer built = buffer.endNullable();
         if (built == null) return;
         RenderSystem.enableBlend();
@@ -166,7 +171,7 @@ public final class Mesh {
         else RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
         RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(false);
+        RenderSystem.depthMask(depthWrite);
         RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
         BufferRenderer.drawWithGlobalProgram(built);
         RenderSystem.depthMask(true);

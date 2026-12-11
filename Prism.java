@@ -3,6 +3,7 @@ package com.abdel.prism;
 import com.abdel.prism.config.Config;
 import com.abdel.prism.feature.Binds;
 import com.abdel.prism.feature.Utilities;
+import com.abdel.prism.feature.Watcher;
 import com.abdel.prism.render.Overlays;
 import com.abdel.prism.feature.HitSounds;
 import com.abdel.prism.feature.Zoom;
@@ -40,6 +41,9 @@ public class Prism implements ClientModInitializer {
         KeyBinding graffiti = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "Prism graffiti", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, "Prism Visuals"));
 
+        KeyBinding waypoint = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Prism waypoint", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "Prism Visuals"));
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menu.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new MenuScreen());
@@ -49,6 +53,8 @@ public class Prism implements ClientModInitializer {
             WorldFx.tick(client);
             Extras.tick(client);
             Binds.tick(client);
+            Watcher.tick(client);
+            while (waypoint.wasPressed()) Watcher.toggleWaypoint(client);
             Utilities.tick(client);
             Overlays.tick(client);
             while (graffiti.wasPressed()) Overlays.spray(client);

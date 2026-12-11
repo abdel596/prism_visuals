@@ -1,6 +1,7 @@
 package com.abdel.prism.render;
 
 import com.abdel.prism.config.Config;
+import com.abdel.prism.feature.Watcher;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -9,8 +10,10 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.TntEntity;
+import net.minecraft.util.Rarity;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
@@ -86,6 +89,25 @@ public final class Overlays {
             }
         }
 
+        if (Config.ITEMGLOW.enabled && client.world != null && client.player != null) {
+            float strength = Config.ITEMGLOW.get(0);
+            for (Entity entity : client.world.getEntities()) {
+                if (!(entity instanceof ItemEntity item) || item.squaredDistanceTo(client.player) > 24 * 24) continue;
+                Vec3d at = item.getLerpedPos(delta).add(0, 0.3, 0);
+                boolean rare = item.getStack().getRarity() != Rarity.COMMON;
+                int rgb = rare ? 0xFFD040 : Colors.theme(0);
+                mesh.glow(at, rare ? 0.55 : 0.35, rgb, strength * 0.6f);
+                if (rare) mesh.line(at, at.add(0, 2.5, 0), 0.08, Colors.alpha(rgb, strength), Colors.alpha(rgb, 0));
+            }
+        }
+
+        for (Watcher.Point point : Watcher.visible(client)) {
+            int rgb = point.death() ? 0xFF3050 : Colors.theme(0);
+            Vec3d base = point.pos();
+            mesh.line(base, base.add(0, 40, 0), 0.35, Colors.alpha(rgb, 0.6f), Colors.alpha(rgb, 0));
+            mesh.ring(base.add(0, 0.05, 0), 0.8, 0.35, 32, 0.8f);
+        }
+
         for (Spray s : SPRAYS) {
             int steps = s.shape() == 0 ? 10 : 32;
             Vec3d prev = null;
@@ -128,6 +150,16 @@ public final class Overlays {
             double y = client.player.getHeight() * ModelFx.heightScale() + (Config.NAMETAG.enabled ? 0.85 : 0.55);
             label(client, matrices, consumers, camera, client.player.getLerpedPos(delta).add(0, y, 0),
                     phrases[Config.PHRASE.idx(0)], Colors.alpha(Colors.theme(0), 1f));
+        }
+
+        for (Watcher.Point point : Watcher.visible(client)) {
+            Vec3d at = point.pos().add(0, 2, 0);
+            double distance = Math.sqrt(client.player.squaredDistanceTo(point.pos()));
+            // дальние метки подтягиваем ближе, чтобы подпись оставалась в пределах прорисовки
+            Vec3d eye = camera.getPos();
+            Vec3d shown = distance > 12 ? eye.add(at.subtract(eye).normalize().multiply(12)) : at;
+            label(client, matrices, consumers, camera, shown,
+                    (point.death() ? "Смерть " : "Метка ") + (int) distance + " м", 0xFFFFFFFF);
         }
 
         if (!Config.TNT.enabled) return;

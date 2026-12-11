@@ -13,7 +13,6 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 
 /** Крылья, спутники, аура, следы, эффекты килла и следы снарядов. */
 public final class Extras {
@@ -35,8 +34,24 @@ public final class Extras {
     private static double fallSpeed, walked;
 
     public static void kill(Vec3d pos) {
+        com.abdel.prism.feature.Sounds.kill();
         com.abdel.prism.hud.FunHud.onKill();
-        if (Config.KILL.enabled) KILLS.add(new Mark(pos, 30));
+        if (Config.KILL.enabled) KILLS.add(new Mark(pos, KillFx.TICKS));
+    }
+
+    /** Показ эффекта из гардероба: без звука килла и конфетти. */
+    public static void preview(Vec3d pos) {
+        KILLS.clear();
+        KILLS.add(new Mark(pos, KillFx.TICKS));
+    }
+
+    /** Непрозрачные обломки и дым рисуются своими проходами. */
+    public static void killSolid(Solid solid, float delta) {
+        for (Mark m : KILLS) KillFx.solid(solid, Config.KILL.idx(0), m.pos, (m.age + delta) / 20.0);
+    }
+
+    public static void killSmoke(Mesh mesh, float delta) {
+        for (Mark m : KILLS) KillFx.smoke(mesh, Config.KILL.idx(0), m.pos, (m.age + delta) / 20.0);
     }
 
     public static void tick(MinecraftClient client) {
@@ -87,7 +102,7 @@ public final class Extras {
         ClientPlayerEntity player = client.player;
         if (player == null) return;
 
-        for (Mark m : KILLS) killEffect(mesh, m, delta, time);
+        for (Mark m : KILLS) KillFx.glow(mesh, Config.KILL.idx(0), m.pos, (m.age + delta) / 20.0);
 
         for (Mark m : WAVES) {
             float k = Math.min(1f, (m.age + delta) / m.life);
@@ -136,125 +151,6 @@ public final class Extras {
                 int rgb = Colors.theme(i / (float) count);
                 mesh.glow(p, 0.25, rgb, 0.5f);
                 mesh.crystal(p, 0.06, 0.12, time * 3, rgb, 0.9f);
-            }
-        }
-        if (Config.WINGS.enabled && !firstPerson) wings(mesh, player, feet, delta, time);
-    }
-
-    private static void wings(Mesh mesh, ClientPlayerEntity player, Vec3d feet, float delta, double time) {
-        double size = Config.WINGS.get(0);
-        double yaw = Math.toRadians(player.prevBodyYaw + (player.bodyYaw - player.prevBodyYaw) * delta);
-        Vec3d back = new Vec3d(Math.sin(yaw), 0, -Math.cos(yaw));
-        Vec3d right = new Vec3d(Math.cos(yaw), 0, Math.sin(yaw));
-        Vec3d root = feet.add(0, (player.isSneaking() ? 1.05 : 1.3) * ModelFx.heightScale(), 0).add(back.multiply(0.2));
-        double flap = 0.45 + 0.3 * Math.sin(time * 3 * Config.WINGS.get(1));
-        double[][] shape = {{0.45, 0.55}, {0.95, 0.75}, {1.35, 0.55}, {1.2, 0.2}, {1.05, -0.15}, {0.75, -0.25}, {0.5, -0.55}};
-        for (int side = -1; side <= 1; side += 2) {
-            Vec3d out = right.multiply(side * Math.cos(flap)).add(back.multiply(Math.sin(flap)));
-            Vec3d prev = null;
-            for (int i = 0; i < shape.length; i++) {
-                Vec3d p = root.add(out.multiply(shape[i][0] * size)).add(0, shape[i][1] * size, 0);
-                int rgb = Colors.theme(i * 0.07f);
-                int col = Colors.alpha(rgb, 0.95f);
-                mesh.line(root, p, 0.018, Colors.alpha(rgb, 0.3f), Colors.alpha(rgb, 0.7f));
-                if (prev != null) {
-                    mesh.tri(root, prev, p, Colors.alpha(rgb, 0.12f), Colors.alpha(rgb, 0.45f), Colors.alpha(rgb, 0.45f));
-                    mesh.line(prev, p, 0.035, col, col);
-                }
-                mesh.glow(p, 0.1, rgb, 0.5f);
-                prev = p;
-            }
-        }
-    }
-
-    private static Vec3d heart(Mesh mesh, Vec3d c, double t) {
-        double x = 16 * Math.pow(Math.sin(t), 3);
-        double y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-        return mesh.billboard(c, Math.hypot(x, y) * 0.011, Math.atan2(y, x));
-    }
-
-    private static void killEffect(Mesh mesh, Mark m, float delta, double time) {
-        float k = Math.min(1f, (m.age + delta) / m.life);
-        float a = 1 - k;
-        int rgb = Colors.theme(0);
-        switch (Config.KILL.idx(0)) {
-            case 0 -> {
-                for (int i = 0; i < 3; i++) {
-                    mesh.line(m.pos, m.pos.add(0, 30, 0), (0.15 + i * 0.35) * (1 - k * 0.6),
-                            Colors.alpha(i == 0 ? 0xFFFFFF : rgb, a / (i + 1)), Colors.alpha(rgb, 0));
-                }
-                mesh.ring(m.pos.add(0, 0.05, 0), 4 * k, 1.2 * k, 40, a);
-            }
-            case 1 -> {
-                Vec3d center = m.pos.add(0, 1, 0);
-                for (int i = 0; i < 80; i++) {
-                    double y = 1 - 2.0 * (i + 0.5) / 80;
-                    double ring = Math.sqrt(1 - y * y), angle = i * 2.399963;
-                    Vec3d dir = new Vec3d(Math.cos(angle) * ring, y, Math.sin(angle) * ring);
-                    double d = 3.5 * (1 - Math.pow(1 - k, 3));
-                    Vec3d p = center.add(dir.multiply(d));
-                    mesh.line(p, center.add(dir.multiply(d * 0.75)), 0.05 * a,
-                            Colors.alpha(Colors.theme(i * 0.02f), a), Colors.alpha(rgb, 0));
-                }
-                mesh.glow(center, 1.5 * a, 0xFFFFFF, a);
-            }
-            case 2 -> {
-                for (int i = 0; i < 24; i++) {
-                    double s = i / 24.0;
-                    double h = k * 4 - s * 1.2;
-                    if (h < 0) continue;
-                    Vec3d p = m.pos.add(Math.sin(h * 3 + time) * 0.35, h + 0.5, Math.cos(h * 3 + time) * 0.35);
-                    mesh.glow(p, 0.35 * (1 - s), Colors.mix(0xFFFFFF, rgb, (float) s), a * (float) (1 - s));
-                }
-            }
-            case 4 -> {
-                for (int burst = 0; burst < 4; burst++) {
-                    float start = burst * 0.15f;
-                    float t = (k - start) / (1 - start);
-                    if (t <= 0) continue;
-                    Vec3d center = m.pos.add(Math.sin(burst * 2.4) * 1.2, 2.5 + burst * 0.7, Math.cos(burst * 2.4) * 1.2);
-                    int col = Colors.theme(burst * 0.25f);
-                    for (int i = 0; i < 36; i++) {
-                        double y = 1 - 2.0 * (i + 0.5) / 36;
-                        double ring = Math.sqrt(1 - y * y), angle = i * 2.399963;
-                        Vec3d p = center.add(Math.cos(angle) * ring * t * 2, y * t * 2 - t * t, Math.sin(angle) * ring * t * 2);
-                        mesh.glow(p, 0.12, col, 1 - t);
-                    }
-                }
-            }
-            case 5 -> {
-                Vec3d center = m.pos.add(0, 1.2, 0);
-                for (int i = 0; i < 70; i++) {
-                    double d = (1 - (k * 1.5 + i * 0.037) % 1.0) * 2.5;
-                    double angle = i * 2.399963 + (2.5 - d) * 2.5 + time * 3;
-                    Vec3d p = center.add(Math.cos(angle) * d, Math.sin(i) * d * 0.15, Math.sin(angle) * d);
-                    mesh.glow(p, 0.12, Colors.theme(i * 0.02f), a);
-                }
-                mesh.ring(center, 0.7, 0.4, 32, a);
-            }
-            case 6 -> {
-                for (int i = 0; i < 12; i++) {
-                    double angle = i * 2.399963;
-                    Vec3d p = m.pos.add(Math.cos(angle) * 0.7, 0.5 + k * (2 + i % 4 * 0.5), Math.sin(angle) * 0.7);
-                    int col = Colors.alpha(0xFF3D77, a);
-                    Vec3d prev = heart(mesh, p, 0);
-                    for (int s = 1; s <= 14; s++) {
-                        Vec3d next = heart(mesh, p, TAU * s / 14);
-                        mesh.tri(p, prev, next, col, col, col);
-                        prev = next;
-                    }
-                }
-            }
-            default -> {
-                Random random = new Random(m.age / 3 + (long) (m.pos.x * 100));
-                Vec3d prev = m.pos;
-                for (int i = 1; i <= 14; i++) {
-                    Vec3d next = m.pos.add(random.nextGaussian() * 0.45, i * 1.6, random.nextGaussian() * 0.45);
-                    mesh.line(prev, next, 0.14, Colors.alpha(0xFFFFFF, a), Colors.alpha(0xFFFFFF, a));
-                    mesh.line(prev, next, 0.55, Colors.alpha(rgb, a * 0.35f), Colors.alpha(rgb, a * 0.35f));
-                    prev = next;
-                }
-                mesh.glow(m.pos, 2.0 * a, rgb, a);
             }
         }
     }

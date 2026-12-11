@@ -18,7 +18,7 @@ public final class Config {
     public static final List<Module> MODULES = new ArrayList<>();
 
     public enum Category {
-        TARGET("Таргет"), SKY("Небо"), WORLD("Мир"), PLAYER("Игрок"), VIEW("Камера"), HUD("HUD"), COSMETIC("Косметика"), UTIL("Утилиты"), FUN("Fun"), BOOST("Буст");
+        TARGET("Таргет"), SKY("Небо"), WORLD("Мир"), PLAYER("Игрок"), VIEW("Камера"), HUD("HUD"), COSMETIC("Косметика"), UTIL("Утилиты"), SOUND("Звуки"), FUN("Fun"), BOOST("Буст");
         public final String title;
         Category(String title) { this.title = title; }
     }
@@ -77,7 +77,7 @@ public final class Config {
     private static Module add(String id, String name, Category c, boolean on) { return new Module(id, name, c, on); }
 
     public static final Module THEME = add("theme", "Тема цветов", Category.HUD, true)
-            .mode("Палитра", 0, "Аврора", "Закат", "Сакура", "Токсик", "Лёд", "Радуга", "Океан", "Кровь", "Золото", "Галактика", "Своя")
+            .mode("Палитра", 11, "Аврора", "Закат", "Сакура", "Токсик", "Лёд", "Радуга", "Океан", "Кровь", "Золото", "Галактика", "Своя", "Фиолет")
             .slider("Скорость", 1f, 0f, 3f, 0.1f)
             .slider("Свой тон 1", 0.55f, 0f, 1f, 0.01f)
             .slider("Свой тон 2", 0.85f, 0f, 1f, 0.01f);
@@ -111,13 +111,13 @@ public final class Config {
             .slider("Толщина", 1f, 0.3f, 4f, 0.1f)
             .slider("Заливка", 0.15f, 0f, 0.6f, 0.05f);
 
-    public static final Module HAT = add("hat", "Китайская шляпа", Category.PLAYER, false)
+    public static final Module HAT = add("hat", "Китайская шляпа", Category.COSMETIC, false)
             .slider("Радиус", 0.6f, 0.3f, 1.2f, 0.05f);
     public static final Module TRAIL = add("trail", "След за игроком", Category.PLAYER, true)
             .slider("Длина", 30, 5, 100, 1);
     public static final Module JUMP = add("jump", "Круги от прыжка", Category.PLAYER, true)
             .slider("Радиус", 1.5f, 0.5f, 4f, 0.1f);
-    public static final Module HALO = add("halo", "Нимб", Category.PLAYER, false);
+    public static final Module HALO = add("halo", "Нимб", Category.COSMETIC, false);
 
     public static final Module WATERMARK = add("watermark", "Ватермарка", Category.HUD, true);
     public static final Module INFO = add("info", "FPS / TPS / пинг", Category.HUD, true);
@@ -137,7 +137,7 @@ public final class Config {
 
     public static final Module KILL = add("kill", "Эффект килла", Category.TARGET, true)
             .mode("Тип", 0, "Луч", "Взрыв", "Душа", "Молния", "Фейерверк", "Чёрная дыра", "Сердца");
-    public static final Module HITSOUND = add("hitsound", "Хит-саунд", Category.TARGET, false)
+    public static final Module HITSOUND = add("hitsound", "Хит-саунд", Category.SOUND, false)
             .mode("Звук", 0, "Орб", "Аметист", "Дзынь")
             .slider("Громкость", 0.6f, 0.1f, 1f, 0.05f)
             .slider("Тон", 1.2f, 0.5f, 2f, 0.05f);
@@ -165,7 +165,7 @@ public final class Config {
     public static final Module PROJECTILES = add("projectiles", "Следы снарядов", Category.WORLD, true)
             .slider("Длина", 20, 5, 60, 1);
 
-    public static final Module WINGS = add("wings", "Крылья", Category.PLAYER, false)
+    public static final Module WINGS = add("wings", "Крылья", Category.COSMETIC, false)
             .slider("Размер", 1f, 0.5f, 2f, 0.1f)
             .slider("Взмах", 1f, 0f, 3f, 0.1f);
     public static final Module SATELLITES = add("satellites", "Спутники", Category.PLAYER, false)
@@ -291,6 +291,32 @@ public final class Config {
     public static final Module PICKUP = add("pickup", "Лог подбора предметов", Category.UTIL, true);
     public static final Module TNT = add("tnt", "Таймер TNT", Category.UTIL, true);
     public static final Module STREAMER = add("streamer", "Режим стримера", Category.UTIL, false);
+
+    public static final Module ITEMGLOW = add("itemglow", "Подсветка дропа", Category.WORLD, true)
+            .slider("Яркость", 0.6f, 0.1f, 1f, 0.05f);
+    public static final Module DEATHPOINT = add("deathpoint", "Точка смерти", Category.UTIL, true);
+    public static final Module WAYPOINT = add("waypoint", "Метки (клавиша B)", Category.UTIL, true);
+    public static final Module DURABILITY = add("durability", "Мало прочности", Category.UTIL, true)
+            .slider("Порог, %", 10, 3, 40, 1);
+    public static final Module FULLINV = add("fullinv", "Инвентарь полон", Category.UTIL, false);
+    public static final Module REST = add("rest", "Напоминание о перерыве", Category.UTIL, false)
+            .slider("Минут", 60, 15, 180, 5);
+    public static final Module KEYLIST = add("keylist", "Список биндов", Category.HUD, false);
+    public static final Module FOOD = add("food", "Голод и насыщение", Category.HUD, false);
+    public static final Module HELD = add("held", "Предмет в руке", Category.HUD, false);
+    public static final Module KILLSOUND = add("killsound", "Звук килла", Category.SOUND, false)
+            .mode("Звук", 0, "Левел-ап", "Фейерверк", "Маяк")
+            .slider("Громкость", 0.7f, 0.1f, 1f, 0.05f);
+    public static final Module LOWSOUND = add("lowsound", "Сигнал мало HP", Category.SOUND, false)
+            .slider("Порог HP", 6, 2, 14, 1);
+    public static final Module TOTEMSOUND = add("totemsound", "Звук чужого тотема", Category.SOUND, false);
+    public static final Module JUMPSOUND = add("jumpsound", "Звук прыжка", Category.SOUND, false);
+    public static final Module CLICKSOUND = add("clicksound", "Клики в меню", Category.SOUND, true);
+
+    public static final Module CROWN = add("crown", "Корона", Category.COSMETIC, false);
+    public static final Module HEADPHONES = add("headphones", "Наушники", Category.COSMETIC, false);
+    public static final Module SCARF = add("scarf", "Шарф", Category.COSMETIC, false);
+    public static final Module BACKPACK = add("backpack", "Рюкзак", Category.COSMETIC, false);
 
     /** Текст виджета «Свой текст», редактируется в редакторе HUD. */
     public static String customText = "abdel596";

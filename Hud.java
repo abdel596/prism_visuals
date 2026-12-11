@@ -7,10 +7,13 @@ import com.abdel.prism.render.Colors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.PlayerSkinDrawer;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -61,14 +64,14 @@ public final class Hud {
     public static final List<Element> ELEMENTS = new ArrayList<>();
 
     static {
-        ELEMENTS.add(new Element(Config.WATERMARK, 96, 16, 0.01f, 0.01f, Hud::watermark));
+        ELEMENTS.add(new Element(Config.WATERMARK, 190, 18, 0.34f, 0.01f, Hud::watermark));
         ELEMENTS.add(new Element(Config.INFO, 150, 16, 0.01f, 0.09f, Hud::info));
         ELEMENTS.add(new Element(Config.CLOCK, 130, 28, 0.01f, 0.17f, Hud::clock));
         ELEMENTS.add(new Element(Config.SPEED, 80, 16, 0.01f, 0.29f, Hud::speed));
         ELEMENTS.add(new Element(Config.SESSION, 110, 28, 0.01f, 0.37f, Hud::session));
         ELEMENTS.add(new Element(Config.EFFECTS, 120, 50, 0.01f, 0.49f, Hud::effects));
         ELEMENTS.add(new Element(Config.KEYS, 64, 86, 0.01f, 0.68f, Hud::keys));
-        ELEMENTS.add(new Element(Config.COMPASS, 160, 18, 0.34f, 0.02f, Hud::compass));
+        ELEMENTS.add(new Element(Config.COMPASS, 160, 18, 0.34f, 0.09f, Hud::compass));
         ELEMENTS.add(new Element(Config.TARGET_HUD, 130, 36, 0.54f, 0.57f, Hud::target));
         ELEMENTS.add(new Element(Config.ARMOR, 96, 28, 0.70f, 0.89f, Hud::armor));
         ELEMENTS.add(new Element(Config.COUNTERS, 48, 20, 0.22f, 0.91f, Hud::counters));
@@ -77,6 +80,9 @@ public final class Hud {
         ELEMENTS.add(new Element(Config.COMBO, 70, 16, 0.44f, 0.40f, Hud::combo));
         ELEMENTS.add(new Element(Config.BIGCLOCK, 110, 36, 0.44f, 0.10f, Hud::bigClock));
         ELEMENTS.add(new Element(Config.CUSTOMTEXT, 100, 16, 0.44f, 0.20f, Hud::customText));
+        ELEMENTS.add(new Element(Config.KEYLIST, 120, 60, 0.80f, 0.18f, Hud::keyList));
+        ELEMENTS.add(new Element(Config.FOOD, 110, 16, 0.80f, 0.56f, Hud::food));
+        ELEMENTS.add(new Element(Config.HELD, 130, 16, 0.40f, 0.80f, Hud::held));
         ELEMENTS.add(new Element(Config.HITCOUNT, 80, 16, 0.80f, 0.35f, Hud::hitCount));
         ELEMENTS.add(new Element(Config.COOLDOWNS, 120, 20, 0.54f, 0.72f, Hud::cooldowns));
         ELEMENTS.add(new Element(Config.WORLDINFO, 110, 28, 0.80f, 0.45f, Hud::worldInfo));
@@ -124,16 +130,41 @@ public final class Hud {
         g.drawText(mc.textRenderer, text, x + 6, y + 3, 0xFFFFFFFF, true);
     }
 
+    /** Заголовок панели со значком и строками под ним. */
+    private static void header(DrawContext g, MinecraftClient mc, String title, int x, int y, int w, int rows) {
+        Draw.shadow(g, x, y, w, 18 + rows * 13, 6, 6, 0x50000000);
+        Draw.rect(g, x, y, w, 18 + rows * 13, 6, 0xD8141419);
+        Draw.rect(g, x + 6, y + 6, 6, 6, 3, Colors.alpha(Colors.theme(0), 1f));
+        g.drawText(mc.textRenderer, title, x + 17, y + 5, 0xFFFFFFFF, false);
+    }
+
+    /** Строка панели: цветная метка, название слева, значение в плашке справа. */
+    private static void entry(DrawContext g, MinecraftClient mc, String name, String value, int x, int y, int w) {
+        Draw.rect(g, x + 5, y + 2, 2, 8, 1, Colors.alpha(Colors.theme(y * 0.01f), 1f));
+        int vw = mc.textRenderer.getWidth(value);
+        g.drawText(mc.textRenderer, mc.textRenderer.trimToWidth(name, w - vw - 24), x + 11, y + 2, 0xFFD0D0DA, false);
+        Draw.rect(g, x + w - vw - 10, y, vw + 6, 12, 3, 0xFF24242E);
+        g.drawText(mc.textRenderer, value, x + w - vw - 7, y + 2, 0xFFFFFFFF, false);
+    }
+
     private static void watermark(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
         TextRenderer font = mc.textRenderer;
-        String text = "PRISM VISUALS";
-        Draw.panel(g, x, y, font.getWidth(text) + 14, 16);
-        int cx = x + 7;
-        for (int i = 0; i < text.length(); i++) {
-            String ch = String.valueOf(text.charAt(i));
-            g.drawText(font, ch, cx, y + 4, Colors.alpha(Colors.theme(i * 0.04f), 1f), true);
-            cx += font.getWidth(ch);
-        }
+        String name = Config.STREAMER.enabled ? "Игрок" : mc.player.getName().getString();
+        PlayerListEntry self = mc.getNetworkHandler() == null ? null
+                : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+        String ping = (self == null ? 0 : self.getLatency()) + " ms";
+        String fps = mc.getCurrentFps() + " FPS";
+        int w = 62 + font.getWidth(name) + font.getWidth(ping) + font.getWidth(fps);
+        Draw.shadow(g, x, y, w, 18, 9, 7, 0x60000000);
+        Draw.rect(g, x, y, w, 18, 9, 0xE0141419);
+        Draw.rect(g, x + 7, y + 6, 6, 6, 3, Colors.alpha(Colors.theme(0), 1f));
+        PlayerSkinDrawer.draw(g, mc.player.getSkinTextures(), x + 19, y + 4, 10);
+        int cx = x + 33;
+        g.drawText(font, name, cx, y + 5, 0xFFFFFFFF, false);
+        cx += font.getWidth(name) + 10;
+        g.drawText(font, ping, cx, y + 5, 0xFFB8B8C8, false);
+        cx += font.getWidth(ping) + 10;
+        g.drawText(font, fps, cx, y + 5, 0xFFB8B8C8, false);
     }
 
     private static void info(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
@@ -166,14 +197,18 @@ public final class Hud {
     }
 
     private static void effects(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
-        for (StatusEffectInstance effect : mc.player.getStatusEffects()) {
+        List<StatusEffectInstance> list = new ArrayList<>(mc.player.getStatusEffects());
+        if (list.isEmpty() && !preview) return;
+        header(g, mc, "Potions", x, y, 120, Math.max(1, list.size()));
+        int row = y + 17;
+        for (StatusEffectInstance effect : list) {
             int seconds = effect.getDuration() / 20;
             String time = effect.isInfinite() ? "∞" : String.format("%d:%02d", seconds / 60, seconds % 60);
-            line(g, mc, effect.getEffectType().value().getName().getString() + " " + (effect.getAmplifier() + 1)
-                    + "  " + time, x, y);
-            y += 15;
+            entry(g, mc, effect.getEffectType().value().getName().getString() + " " + (effect.getAmplifier() + 1),
+                    time, x, row, 120);
+            row += 13;
         }
-        if (preview && mc.player.getStatusEffects().isEmpty()) line(g, mc, "Эффекты", x, y);
+        if (list.isEmpty()) entry(g, mc, "Speed 2", "1:04", x, row, 120);
     }
 
     private static void keys(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
@@ -215,14 +250,23 @@ public final class Hud {
         if (target == null) { shownHealth = 0; return; }
         float health = target.getHealth(), max = Math.max(1f, target.getMaxHealth());
         shownHealth += (health - shownHealth) * 0.12f;
-        Draw.panel(g, x, y, 130, 36);
-        g.drawText(mc.textRenderer, mc.textRenderer.trimToWidth(target.getName().getString(), 118), x + 6, y + 5,
-                0xFFFFFFFF, true);
-        g.drawText(mc.textRenderer, String.format("%.1f HP", health), x + 6, y + 16, 0xFFB8B8C8, true);
-        Draw.rect(g, x + 6, y + 27, 118, 5, 2.5f, 0xFF2A2A36);
-        float filled = 118 * Math.max(0f, Math.min(1f, shownHealth / max));
-        Draw.gradient(g, x + 6, y + 27, filled, 5, 2.5f,
-                Colors.alpha(Colors.theme(0), 1f), Colors.alpha(Colors.theme(0.4f), 1f));
+        Draw.shadow(g, x, y, 130, 36, 7, 7, 0x60000000);
+        Draw.rect(g, x, y, 130, 36, 7, 0xE0141419);
+        String name = target.getName().getString();
+        if (target instanceof AbstractClientPlayerEntity player) {
+            PlayerSkinDrawer.draw(g, player.getSkinTextures(), x + 6, y + 6, 24);
+            if (Config.STREAMER.enabled) name = "Игрок";
+        } else {
+            Draw.rect(g, x + 6, y + 6, 24, 24, 5, 0xFF24242E);
+            g.drawCenteredTextWithShadow(mc.textRenderer, mc.textRenderer.trimToWidth(name, 8), x + 18, y + 14,
+                    Colors.alpha(Colors.theme(0), 1f));
+        }
+        g.drawText(mc.textRenderer, mc.textRenderer.trimToWidth(name, 90), x + 36, y + 7, 0xFFFFFFFF, false);
+        String hp = String.format("%.0f hp", health);
+        g.drawText(mc.textRenderer, hp, x + 124 - mc.textRenderer.getWidth(hp), y + 18, Colors.alpha(Colors.theme(0), 1f), false);
+        Draw.rect(g, x + 36, y + 28, 88, 4, 2, 0xFF2A2A36);
+        float filled = 88 * Math.max(0f, Math.min(1f, shownHealth / max));
+        Draw.gradient(g, x + 36, y + 28, filled, 4, 2, Colors.alpha(Colors.theme(0), 1f), Colors.alpha(Colors.theme(0.4f), 1f));
     }
 
     private static void armor(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
@@ -310,24 +354,56 @@ public final class Hud {
         line(g, mc, "Свет " + mc.world.getLightLevel(mc.player.getBlockPos()), x, y + 15);
     }
 
+    private static void keyList(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
+        List<Config.Module> bound = Config.MODULES.stream().filter(m -> m.key > 0).toList();
+        if (bound.isEmpty() && !preview) return;
+        header(g, mc, "Keybinds", x, y, 120, Math.max(1, bound.size()));
+        int row = y + 17;
+        for (Config.Module m : bound) {
+            entry(g, mc, m.name, InputUtil.fromKeyCode(m.key, 0).getLocalizedText().getString(), x, row, 120);
+            row += 13;
+        }
+        if (bound.isEmpty()) entry(g, mc, "Menu", "RShift", x, row, 120);
+    }
+
+    private static void food(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
+        line(g, mc, String.format("Еда %d | сыт. %.1f", mc.player.getHungerManager().getFoodLevel(),
+                mc.player.getHungerManager().getSaturationLevel()), x, y);
+    }
+
+    private static void held(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
+        ItemStack stack = mc.player.getMainHandStack();
+        if (stack.isEmpty()) {
+            if (preview) line(g, mc, "Предмет в руке", x, y);
+            return;
+        }
+        String text = stack.getName().getString() + (stack.isDamageable()
+                ? "  " + (stack.getMaxDamage() - stack.getDamage()) : "  x" + stack.getCount());
+        line(g, mc, text, x, y);
+    }
+
     private static void hitCount(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
         line(g, mc, "Удары: " + TargetTracker.hits(), x, y);
     }
 
     private static void cooldowns(DrawContext g, MinecraftClient mc, int x, int y, boolean preview) {
+        List<ItemStack> cooling = new ArrayList<>();
         List<Item> seen = new ArrayList<>();
-        for (int i = 0; i < mc.player.getInventory().size() && seen.size() < 5; i++) {
+        for (int i = 0; i < mc.player.getInventory().size() && cooling.size() < 5; i++) {
             ItemStack stack = mc.player.getInventory().getStack(i);
             if (stack.isEmpty() || seen.contains(stack.getItem())) continue;
-            float left = mc.player.getItemCooldownManager().getCooldownProgress(stack, 0);
-            if (left <= 0) continue;
-            int sx = x + seen.size() * 24;
             seen.add(stack.getItem());
-            Draw.rect(g, sx, y, 22, 20, 4, 0xB00E0E16);
-            g.drawItem(stack, sx + 3, y + 1);
-            Draw.rect(g, sx + 2, y + 17, 18 * left, 2, 1, Colors.alpha(Colors.theme(0), 1f));
+            if (mc.player.getItemCooldownManager().getCooldownProgress(stack, 0) > 0) cooling.add(stack);
         }
-        if (preview && seen.isEmpty()) line(g, mc, "Перезарядки", x, y);
+        if (cooling.isEmpty() && !preview) return;
+        header(g, mc, "Cooldowns", x, y, 120, Math.max(1, cooling.size()));
+        int row = y + 17;
+        for (ItemStack stack : cooling) {
+            int percent = (int) Math.ceil(mc.player.getItemCooldownManager().getCooldownProgress(stack, 0) * 100);
+            entry(g, mc, stack.getName().getString(), percent + "%", x, row, 120);
+            row += 13;
+        }
+        if (cooling.isEmpty()) entry(g, mc, "Pearl", "30%", x, row, 120);
     }
 
     private static void customCross(DrawContext g, int cx, int cy) {

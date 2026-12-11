@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "prismvisuals",
-  "version": "4.0.0",
+  "version": "6.0.0",
   "name": "Prism Visuals",
   "description": "Target ESP, ambience, HUD and FPS boost",
   "environment": "client",

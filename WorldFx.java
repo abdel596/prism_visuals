@@ -143,6 +143,17 @@ public final class WorldFx {
 
         // небо идёт отдельными проходами до остальных эффектов
         Sky.render(context.matrixStack().peek().getPositionMatrix(), context.camera(), clock);
+        // буфер один, поэтому проходы строго по очереди: объём, дым, свет
+        float light = Math.max(0.35f, client.world.getLightLevel(player.getBlockPos().up()) / 15f);
+        Mesh solidMesh = new Mesh(context.matrixStack().peek().getPositionMatrix(), context.camera());
+        Solid solid = new Solid(solidMesh, light);
+        Cosmetics.solid(solid, client, delta, clock, client.options.getPerspective().isFirstPerson());
+        Extras.killSolid(solid, delta);
+        solidMesh.drawSolid();
+        Mesh smoke = new Mesh(context.matrixStack().peek().getPositionMatrix(), context.camera());
+        Extras.killSmoke(smoke, delta);
+        smoke.draw(false);
+
         Mesh mesh = new Mesh(context.matrixStack().peek().getPositionMatrix(), context.camera());
         boolean firstPerson = client.options.getPerspective().isFirstPerson();
 
@@ -156,17 +167,8 @@ public final class WorldFx {
         if (Config.BLOCK.enabled) block(mesh, client);
         if (Config.TRAIL.enabled) trail(mesh, player, delta);
 
-        if (!firstPerson && !player.isInvisible()) {
-            Vec3d feet = player.getLerpedPos(delta);
-            if (Config.HAT.enabled) hat(mesh, feet.add(0, player.getHeight() * ModelFx.heightScale() + 0.12, 0));
-            if (Config.HALO.enabled) {
-                Vec3d c = feet.add(0, player.getHeight() * ModelFx.heightScale() + 0.35 + Math.sin(clock * 2) * 0.03, 0);
-                mesh.ring(c, 0.36, 0.1, 40, 0.9f);
-                mesh.ring(c, 0.46, 0.1, 40, 0.3f);
-            }
-        }
         Extras.render(mesh, client, delta, clock, firstPerson);
-        Cosmetics.render(mesh, client, delta, clock, firstPerson);
+        Cosmetics.glow(mesh, client, delta, clock, firstPerson);
         Hitboxes.render(mesh, client, delta);
         Overlays.render(mesh, client, delta);
         mesh.draw();
@@ -274,20 +276,6 @@ public final class WorldFx {
                     Colors.alpha(c1, a1 * 0.2f), Colors.alpha(c2, a2 * 0.2f), Colors.alpha(c2, a2), Colors.alpha(c1, a1));
             prev = next;
             i++;
-        }
-    }
-
-    private static void hat(Mesh mesh, Vec3d base) {
-        double r = Config.HAT.get(0);
-        Vec3d tip = base.add(0, r * 0.55, 0);
-        int segments = 48;
-        for (int i = 0; i < segments; i++) {
-            double a = Math.PI * 2 * i / segments, b = Math.PI * 2 * (i + 1) / segments;
-            Vec3d p = base.add(Math.cos(a) * r, 0, Math.sin(a) * r);
-            Vec3d q = base.add(Math.cos(b) * r, 0, Math.sin(b) * r);
-            int c1 = Colors.theme(i / (float) segments), c2 = Colors.theme((i + 1) / (float) segments);
-            mesh.tri(tip, p, q, Colors.alpha(c1, 0.75f), Colors.alpha(c1, 0.3f), Colors.alpha(c2, 0.3f));
-            mesh.line(p, q, 0.018, Colors.alpha(c1, 1f), Colors.alpha(c2, 1f));
         }
     }
 

@@ -1,8 +1,10 @@
 package com.abdel.prism.render;
 
 import com.abdel.prism.config.Config;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.Fog;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
@@ -54,6 +56,8 @@ public final class Sky {
                 || Config.AURORA.enabled || Config.METEORS.enabled || Config.GALAXY.enabled || Config.PLANET.enabled;
         if (!any) return;
 
+        Fog fog = RenderSystem.getShaderFog();
+        RenderSystem.setShaderFog(Fog.DUMMY);
         double radius = Math.max(96, client.options.getViewDistance().getValue() * 16 * 2.0);
         Vec3d cam = camera.getPos();
 
@@ -78,6 +82,7 @@ public final class Sky {
         if (Config.AURORA.enabled) aurora(mesh, cam, radius, time);
         if (Config.METEORS.enabled) meteors(mesh, cam, radius, time);
         mesh.draw();
+        RenderSystem.setShaderFog(fog);
     }
 
     private static void dome(Mesh mesh, Vec3d cam, double r, float alpha, int horizon, int zenith) {
