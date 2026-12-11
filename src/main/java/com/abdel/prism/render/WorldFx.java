@@ -97,7 +97,7 @@ public final class WorldFx {
         if (!Config.AMBIENCE.enabled) { AMBIENT.clear(); return; }
         int type = Config.AMBIENCE.idx(0);
         if (type != ambientType) { AMBIENT.clear(); ambientType = type; }
-        int wanted = Config.AMBIENCE.idx(1);
+        int wanted = (int) (Config.AMBIENCE.idx(1) * Quality.factor());
         double radius = Config.AMBIENCE.get(2);
 
         // постепенно добираем, чтобы частицы не появлялись все разом
@@ -109,6 +109,10 @@ public final class WorldFx {
                 case 2 -> new Vec3d(0.025, -0.03, 0.01);
                 case 3 -> new Vec3d(0, 0.025 + RANDOM.nextDouble() * 0.03, 0);
                 case 4 -> Vec3d.ZERO;
+                case 5 -> new Vec3d(0, 0.035, 0);
+                case 6 -> new Vec3d(0, -0.18 - RANDOM.nextDouble() * 0.1, 0);
+                case 7 -> new Vec3d(0.02, -0.04, -0.015);
+                case 8 -> new Vec3d(0, 0.02, 0);
                 default -> new Vec3d(RANDOM.nextGaussian(), RANDOM.nextGaussian() * 0.5, RANDOM.nextGaussian()).multiply(0.012);
             };
             if (type == 4) at = at.add(0, 8, 0);
@@ -137,6 +141,8 @@ public final class WorldFx {
         clock += Math.min(0.1, (now - lastFrame) / 1.0e9) * speed;
         lastFrame = now;
 
+        // небо идёт отдельными проходами до остальных эффектов
+        Sky.render(context.matrixStack().peek().getPositionMatrix(), context.camera(), clock);
         Mesh mesh = new Mesh(context.matrixStack().peek().getPositionMatrix(), context.camera());
         boolean firstPerson = client.options.getPerspective().isFirstPerson();
 
@@ -152,13 +158,16 @@ public final class WorldFx {
 
         if (!firstPerson && !player.isInvisible()) {
             Vec3d feet = player.getLerpedPos(delta);
-            if (Config.HAT.enabled) hat(mesh, feet.add(0, player.getHeight() + 0.12, 0));
+            if (Config.HAT.enabled) hat(mesh, feet.add(0, player.getHeight() * ModelFx.heightScale() + 0.12, 0));
             if (Config.HALO.enabled) {
-                Vec3d c = feet.add(0, player.getHeight() + 0.35 + Math.sin(clock * 2) * 0.03, 0);
+                Vec3d c = feet.add(0, player.getHeight() * ModelFx.heightScale() + 0.35 + Math.sin(clock * 2) * 0.03, 0);
                 mesh.ring(c, 0.36, 0.1, 40, 0.9f);
                 mesh.ring(c, 0.46, 0.1, 40, 0.3f);
             }
         }
+        Extras.render(mesh, client, delta, clock, firstPerson);
+        Cosmetics.render(mesh, client, delta, clock, firstPerson);
+        Hitboxes.render(mesh, client, delta);
         mesh.draw();
     }
 
@@ -187,6 +196,34 @@ public final class WorldFx {
                     float twinkle = 0.5f + 0.5f * (float) Math.sin(clock * 3 + p.seed * 30);
                     mesh.star(at, 0.08 * size, 0, Colors.theme(p.seed), a * twinkle);
                 }
+                case 5 -> {
+                    double r = (0.05 + p.seed * 0.08) * size;
+                    Vec3d prev = mesh.billboard(at, r, 0);
+                    for (int i = 1; i <= 12; i++) {
+                        Vec3d next = mesh.billboard(at, r, Math.PI * i / 6);
+                        mesh.line(prev, next, r * 0.14, Colors.alpha(0x9FE8FF, 0.8f * a), Colors.alpha(0x9FE8FF, 0.8f * a));
+                        prev = next;
+                    }
+                    mesh.glow(mesh.billboard(at, r * 0.5, 2.2), r * 0.35, 0xFFFFFF, a);
+                }
+                case 6 -> mesh.line(at, at.add(0, 0.6 * size, 0), 0.025 * size,
+                        Colors.alpha(0xC8FFD0, a), Colors.alpha(0x00FF55, 0));
+                case 7 -> {
+                    double spin = clock * 1.5 + p.seed * 10;
+                    int leaf = Colors.alpha(Colors.mix(0xFF7A18, 0xC9D12B, p.seed), 0.85f * a);
+                    mesh.quad(mesh.billboard(at, 0.11 * size, spin), mesh.billboard(at, 0.05 * size, spin + 1.57),
+                            mesh.billboard(at, 0.11 * size, spin + Math.PI), mesh.billboard(at, 0.05 * size, spin - 1.57),
+                            leaf, leaf, leaf, leaf);
+                }
+                case 8 -> {
+                    int heart = Colors.alpha(0xFF3D77, 0.85f * a);
+                    Vec3d prev = heartPoint(mesh, at, 0.006 * size, 0);
+                    for (int i = 1; i <= 16; i++) {
+                        Vec3d next = heartPoint(mesh, at, 0.006 * size, Math.PI * 2 * i / 16);
+                        mesh.tri(at, prev, next, heart, heart, heart);
+                        prev = next;
+                    }
+                }
                 default -> {
                     float blink = 0.55f + 0.45f * (float) Math.sin(clock * 4 + p.seed * 25);
                     int rgb = Colors.theme(p.seed);
@@ -195,6 +232,12 @@ public final class WorldFx {
                 }
             }
         }
+    }
+
+    private static Vec3d heartPoint(Mesh mesh, Vec3d c, double scale, double t) {
+        double x = 16 * Math.pow(Math.sin(t), 3);
+        double y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        return mesh.billboard(c, Math.hypot(x, y) * scale, Math.atan2(y, x));
     }
 
     private static void bursts(Mesh mesh, float delta) {

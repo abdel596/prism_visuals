@@ -33,7 +33,13 @@ public final class TargetEsp {
             case 6 -> helix(c);
             case 7 -> stars(c);
             case 8 -> crown(c);
-            default -> pyramids(c);
+            case 9 -> pyramids(c);
+            case 10 -> sphere(c);
+            case 11 -> lightning(c);
+            case 12 -> chains(c);
+            case 13 -> butterflies(c);
+            case 14 -> box(c);
+            default -> swords(c);
         }
     }
 
@@ -195,6 +201,115 @@ public final class TargetEsp {
             int rgb = c.color(i / (float) c.count);
             c.mesh.glow(base, 0.2 * c.size, rgb, 0.3f * c.glow * c.fade);
             c.mesh.pyramid(base, tip, 0.09 * c.size, c.time * 3, rgb, c.fade);
+        }
+    }
+
+    private static void sphere(Ctx c) {
+        int points = 90;
+        double r = Math.max(c.h * 0.6, c.radius) * c.size;
+        for (int i = 0; i < points; i++) {
+            double y = 1 - 2.0 * (i + 0.5) / points;
+            double ring = Math.sqrt(1 - y * y);
+            double a = i * 2.399963 + c.time;
+            Vec3d p = c.center.add(Math.cos(a) * ring * r, y * r, Math.sin(a) * ring * r);
+            float wave = 0.5f + 0.5f * (float) Math.sin(c.time * 4 + y * 5);
+            c.mesh.glow(p, 0.05 + 0.05 * wave, c.color((float) y * 0.5f), c.fade * (0.35f + 0.65f * wave));
+        }
+    }
+
+    private static void lightning(Ctx c) {
+        long frame = (long) (c.time * 14);
+        for (int bolt = 0; bolt < c.count; bolt++) {
+            java.util.Random random = new java.util.Random(frame * 31 + bolt);
+            double a = random.nextDouble() * TAU;
+            Vec3d prev = c.orbit(a, random.nextDouble() * c.h, c.radius);
+            int rgb = c.color(bolt / (float) c.count);
+            for (int s = 0; s < 6; s++) {
+                a += random.nextGaussian() * 0.35;
+                Vec3d next = c.orbit(a, Math.max(0, Math.min(c.h, prev.y - c.feet.y + random.nextGaussian() * 0.3)),
+                        c.radius + random.nextGaussian() * 0.12);
+                int col = Colors.alpha(rgb, c.fade);
+                c.mesh.line(prev, next, 0.03 * c.size, col, col);
+                c.mesh.glow(next, 0.12 * c.size, rgb, 0.3f * c.glow * c.fade);
+                prev = next;
+            }
+        }
+    }
+
+    private static void chains(Ctx c) {
+        int links = 22;
+        for (int chain = 0; chain < 2; chain++) {
+            double tilt = chain == 0 ? 0.3 : -0.3;
+            for (int i = 0; i < links; i++) {
+                double a = TAU * i / links + c.time * (chain == 0 ? 1.2 : -1.2);
+                Vec3d p = c.orbit(a, c.h / 2 + Math.sin(a - c.time * (chain == 0 ? 1.2 : -1.2)) * tilt * c.h, c.radius);
+                Vec3d along = new Vec3d(-Math.sin(a), 0, Math.cos(a)).multiply(0.08 * c.size);
+                Vec3d across = i % 2 == 0 ? new Vec3d(0, 0.05 * c.size, 0)
+                        : new Vec3d(Math.cos(a), 0, Math.sin(a)).multiply(0.05 * c.size);
+                int col = Colors.alpha(c.color(i / (float) links), c.fade);
+                Vec3d f = p.add(along), l = p.add(across), b = p.subtract(along), r = p.subtract(across);
+                c.mesh.line(f, l, 0.018, col, col);
+                c.mesh.line(l, b, 0.018, col, col);
+                c.mesh.line(b, r, 0.018, col, col);
+                c.mesh.line(r, f, 0.018, col, col);
+            }
+        }
+    }
+
+    private static void butterflies(Ctx c) {
+        for (int i = 0; i < c.count; i++) {
+            double a = c.time * 0.9 + TAU * i / c.count;
+            double y = c.h * (0.5 + 0.45 * Math.sin(c.time * 1.3 + i * 2.2));
+            Vec3d p = c.orbit(a, y, c.radius * 1.1);
+            Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
+            Vec3d forward = new Vec3d(-Math.sin(a), 0, Math.cos(a));
+            double flap = Math.sin(c.time * 14 + i) * 0.9;
+            double s = 0.16 * c.size;
+            int rgb = c.color(i / (float) c.count);
+            int solid = Colors.alpha(rgb, c.fade), soft = Colors.alpha(rgb, 0.3f * c.fade);
+            for (int side = -1; side <= 1; side += 2) {
+                Vec3d wing = out.multiply(side * Math.cos(flap) * s).add(0, Math.sin(flap) * s, 0);
+                Vec3d front = p.add(wing).add(forward.multiply(s * 0.7));
+                Vec3d back = p.add(wing.multiply(0.7)).subtract(forward.multiply(s * 0.7));
+                c.mesh.tri(p, front, back, soft, solid, soft);
+                c.mesh.line(p, front, 0.012, solid, solid);
+            }
+            c.mesh.glow(p, 0.15 * c.size, rgb, 0.4f * c.glow * c.fade);
+        }
+    }
+
+    private static void box(Ctx c) {
+        double r = c.radius * 0.8;
+        float yaw = (float) c.time;
+        for (int corner = 0; corner < 8; corner++) {
+            double sx = (corner & 1) == 0 ? -1 : 1, sz = (corner & 4) == 0 ? -1 : 1;
+            boolean top = (corner & 2) != 0;
+            Vec3d p = c.feet.add(new Vec3d(sx * r, top ? c.h + 0.1 : 0, sz * r).rotateY(yaw));
+            int col = Colors.alpha(c.color(corner / 8f), c.fade);
+            Vec3d x = c.feet.add(new Vec3d(sx * r * 0.45, top ? c.h + 0.1 : 0, sz * r).rotateY(yaw));
+            Vec3d z = c.feet.add(new Vec3d(sx * r, top ? c.h + 0.1 : 0, sz * r * 0.45).rotateY(yaw));
+            c.mesh.line(p, x, 0.035 * c.size, col, col);
+            c.mesh.line(p, z, 0.035 * c.size, col, col);
+            c.mesh.line(p, p.add(0, (top ? -1 : 1) * c.h * 0.25, 0), 0.035 * c.size, col, col);
+            c.mesh.glow(p, 0.1 * c.size, c.color(corner / 8f), 0.6f * c.glow * c.fade);
+        }
+    }
+
+    private static void swords(Ctx c) {
+        for (int i = 0; i < c.count; i++) {
+            double a = c.time * 1.5 + TAU * i / c.count;
+            double y = c.h + 0.35 + Math.sin(c.time * 3 + i) * 0.08;
+            Vec3d hilt = c.orbit(a, y, c.radius * 0.9);
+            Vec3d tip = hilt.add(0, -0.55 * c.size, 0);
+            Vec3d side = new Vec3d(-Math.sin(a), 0, Math.cos(a)).multiply(0.055 * c.size);
+            int rgb = c.color(i / (float) c.count);
+            int solid = Colors.alpha(rgb, c.fade), soft = Colors.alpha(rgb, 0.35f * c.fade);
+            c.mesh.tri(hilt.add(side), hilt.subtract(side), tip, soft, soft, solid);
+            c.mesh.line(hilt.add(side), tip, 0.012, solid, solid);
+            c.mesh.line(hilt.subtract(side), tip, 0.012, solid, solid);
+            c.mesh.line(hilt.add(side.multiply(2.4)), hilt.subtract(side.multiply(2.4)), 0.03 * c.size, solid, solid);
+            c.mesh.line(hilt, hilt.add(0, 0.16 * c.size, 0), 0.025 * c.size, solid, solid);
+            c.mesh.glow(tip, 0.1 * c.size, rgb, 0.7f * c.glow * c.fade);
         }
     }
 }

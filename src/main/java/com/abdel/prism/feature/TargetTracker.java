@@ -1,6 +1,7 @@
 package com.abdel.prism.feature;
 
 import com.abdel.prism.config.Config;
+import com.abdel.prism.render.Extras;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 
@@ -11,7 +12,18 @@ public final class TargetTracker {
     private static int fadeTicks, prevFadeTicks;
     private static final int FADE = 6;
 
-    public static void attacked(LivingEntity entity) { select(entity); }
+    private static int attackedTicks, comboTicks;
+    private static int combo, kills;
+
+    public static void attacked(LivingEntity entity) {
+        select(entity);
+        attackedTicks = 60;
+        comboTicks = 60;
+        combo++;
+    }
+
+    public static int combo() { return combo; }
+    public static int kills() { return kills; }
 
     private static void select(LivingEntity entity) {
         if (entity != target) { fadeTicks = 0; prevFadeTicks = 0; }
@@ -22,7 +34,16 @@ public final class TargetTracker {
     public static void tick(MinecraftClient client) {
         if (client.player == null || client.world == null) { target = null; return; }
         if (client.targetedEntity instanceof LivingEntity living && !living.isInvisible()) select(living);
+        if (comboTicks > 0) comboTicks--;
+        if (comboTicks == 0 || client.player.hurtTime > 0) combo = 0;
+        if (attackedTicks > 0) attackedTicks--;
         if (target == null) return;
+
+        if (!target.isAlive() && attackedTicks > 0 && target.getWorld() == client.world) {
+            kills++;
+            attackedTicks = 0;
+            Extras.kill(target.getPos());
+        }
 
         boolean gone = target.isRemoved() || !target.isAlive() || target.getWorld() != client.world
                 || target.isInvisible() || client.player.squaredDistanceTo(target) > 32 * 32;

@@ -156,11 +156,14 @@ public final class Mesh {
         }
     }
 
-    public void draw() {
+    public void draw() { draw(true); }
+
+    public void draw(boolean additive) {
         BuiltBuffer built = buffer.endNullable();
         if (built == null) return;
         RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
+        if (additive) RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
+        else RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);

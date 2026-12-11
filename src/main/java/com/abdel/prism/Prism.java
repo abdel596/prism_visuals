@@ -1,9 +1,16 @@
 package com.abdel.prism;
 
 import com.abdel.prism.config.Config;
+import com.abdel.prism.feature.Binds;
+import com.abdel.prism.feature.HitSounds;
+import com.abdel.prism.feature.Zoom;
+import com.abdel.prism.render.Extras;
+import com.abdel.prism.render.Quality;
 import com.abdel.prism.feature.Booster;
 import com.abdel.prism.feature.TargetTracker;
 import com.abdel.prism.gui.MenuScreen;
+import com.abdel.prism.gui.PrismTitleScreen;
+import net.minecraft.client.gui.screen.TitleScreen;
 import com.abdel.prism.hud.Hud;
 import com.abdel.prism.render.WorldFx;
 import net.fabricmc.api.ClientModInitializer;
@@ -25,6 +32,9 @@ public class Prism implements ClientModInitializer {
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "Prism menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "Prism Visuals"));
 
+        Zoom.key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Prism zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "Prism Visuals"));
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menu.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new MenuScreen());
@@ -32,12 +42,19 @@ public class Prism implements ClientModInitializer {
             Booster.tick(client);
             TargetTracker.tick(client);
             WorldFx.tick(client);
+            Extras.tick(client);
+            Binds.tick(client);
+            if (Config.TITLE.enabled && !PrismTitleScreen.skipped && client.currentScreen instanceof TitleScreen) {
+                client.setScreen(new PrismTitleScreen());
+            }
+            Quality.tick(client);
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient && entity instanceof LivingEntity living) {
                 TargetTracker.attacked(living);
                 WorldFx.hitBurst(living);
+                HitSounds.play();
             }
             return ActionResult.PASS;
         });
